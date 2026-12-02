@@ -53,7 +53,7 @@ And schedule the cleanup, or the disk keeps every document that was ever printed
 Schedule::command('print:cleanup')->daily();
 ```
 
-[Installation](docs/installation.md) has the full steps, including the box on location.
+[Installation](https://arviddejong.github.io/printserver/installation.html) has the full steps, including the box on location.
 
 ## The endpoints
 
@@ -75,18 +75,20 @@ A token is `name:administration:token`. The administration is the lock: a box of
 points at the installation of another gets a `403` instead of its work, and `claim` only ever
 returns the jobs of its own administration. Leave the administration out when there is only one.
 One installation can also serve several locations by giving each printer its administration; see
-[Configuration](docs/configuration.md#several-locations-in-one-installation).
+[Configuration](https://arviddejong.github.io/printserver/configuration.html#several-locations-in-one-installation).
 
 ## Documentation
 
-- [Installation](docs/installation.md): the application, the box, and how to check it works
-- [Queueing jobs](docs/queueing.md): the service, formats, and what the printer receives
-- [The box on location](docs/printbox.md): the agent, its configuration and CUPS
-- [Configuration](docs/configuration.md): every setting and its `.env` variable
-- [How it works](docs/how-it-works.md): the pull design, the claim lock and what it does not do
-- [Security](docs/security.md): tokens, addresses and what to close on the router
-- [Troubleshooting](docs/troubleshooting.md): nothing prints, double sheets, and every message
-- [FAQ](docs/faq.md): short answers to common questions
+The full documentation lives on the [documentation site](https://arviddejong.github.io/printserver/):
+
+- [Installation](https://arviddejong.github.io/printserver/installation.html): the application, the box, and how to check it works
+- [Queueing jobs](https://arviddejong.github.io/printserver/queueing.html): the service, formats, and what the printer receives
+- [The box on location](https://arviddejong.github.io/printserver/printbox.html): the agent, its configuration and CUPS
+- [Configuration](https://arviddejong.github.io/printserver/configuration.html): every setting and its `.env` variable
+- [How it works](https://arviddejong.github.io/printserver/how-it-works.html): the pull design, the claim lock and what it does not do
+- [Security](https://arviddejong.github.io/printserver/security.html): tokens, addresses and what to close on the router
+- [Troubleshooting](https://arviddejong.github.io/printserver/troubleshooting.html): nothing prints, double sheets, and every message
+- [FAQ](https://arviddejong.github.io/printserver/faq.html): short answers to common questions
 
 ## License
 

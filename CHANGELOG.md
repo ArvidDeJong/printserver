@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- The documentation is now published as a site at https://arviddejong.github.io/printserver/. The README
+  links and the homepage in `composer.json` point there instead of at the Markdown files in `docs/`.
+
 ## [1.2.0] - 2026-10-28
 
 ### Added
