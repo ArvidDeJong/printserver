@@ -12,7 +12,7 @@
   ],
   "type": "library",
   "license": "MIT",
-  "homepage": "https://github.com/ArvidDeJong/printserver",
+  "homepage": "https://arviddejong.github.io/printserver/",
   "authors": [
     {
       "name": "Arvid de Jong",
@@ -21,7 +21,8 @@
   ],
   "support": {
     "issues": "https://github.com/ArvidDeJong/printserver/issues",
-    "source": "https://github.com/ArvidDeJong/printserver"
+    "source": "https://github.com/ArvidDeJong/printserver",
+    "docs": "https://arviddejong.github.io/printserver/"
   },
   "autoload": {
     "psr-4": {
