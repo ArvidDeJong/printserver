@@ -36,6 +36,8 @@ class PrintJob extends Model
 
     public const STATUS_PRINTED = 'printed';
 
+    public const STATUS_UNKNOWN = 'unknown';
+
     /** @var list<string> */
     protected $fillable = [
         'administration',
@@ -71,6 +73,21 @@ class PrintJob extends Model
         if ($this->path !== '' && $disk->exists($this->path)) {
             $disk->delete($this->path);
         }
+    }
+
+    /**
+     * Marks the job as printed and drops its file. The box does this through the done
+     * endpoint; an application does it when somebody confirms that an unknown job came out.
+     */
+    public function markPrinted(): void
+    {
+        $this->update([
+            'error' => null,
+            'printed_at' => now(),
+            'status' => self::STATUS_PRINTED,
+        ]);
+
+        $this->forgetFile();
     }
 
     /**

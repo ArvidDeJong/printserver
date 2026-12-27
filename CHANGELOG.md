@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Status `unknown` for a job that a box took but whose outcome nobody knows. A box reports it with
+  `"unknown": true` on `failed`; boxes that do not send it keep working.
+- `printserver.pending_timeout` and `printserver.claimed_timeout`, both off by default. A job no box
+  fetched in time becomes `failed`, a claimed job without a report becomes `unknown`.
+- `PrintQueue::expire()`, `lastSeen()`, `markSeen()` and `reprint()`, and `PrintJob::markPrinted()`.
+- A test page in millimetres: `queueTestPage('label-packing', size: '100x150mm')`.
+
+### Changed
+- `file` answers `410` for a job that is already `failed` or `unknown`.
+
+### Fixed
+- A job that is already `printed` no longer becomes `failed` when the box reports a failure
+  afterwards. Such a job looked unprinted and was printed again by hand.
+
 ## [1.2.1] - 2026-12-02
 
 ### Changed

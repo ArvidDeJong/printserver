@@ -3,6 +3,7 @@
 namespace Darvis\Printserver\Http\Controllers;
 
 use Darvis\Printserver\Models\PrintJob;
+use Darvis\Printserver\Services\PrintQueue;
 use Darvis\Printserver\Support\PrintserverConfig;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -26,11 +27,14 @@ class PrintJobController extends Controller
      * The lock matters: without it a second box, or a second round, could take the
      * same job again and it would print twice.
      */
-    public function claim(Request $request): JsonResponse
+    public function claim(Request $request, PrintQueue $queue): JsonResponse
     {
         $box = (string) $request->attributes->get('printbox', 'unknown');
         $administration = $this->administrationOf($request);
         $limit = PrintserverConfig::claimLimit();
+
+        $queue->markSeen($box);
+        $queue->expire();
 
         $jobs = DB::transaction(function () use ($box, $administration, $limit) {
             $jobs = PrintJob::where('status', PrintJob::STATUS_PENDING)
@@ -63,10 +67,19 @@ class PrintJobController extends Controller
 
     /**
      * Returns the content of one job.
+     *
+     * Not of a job that already got its final status: somebody may have printed it again by
+     * then, so a box that comes this late must leave it alone.
      */
     public function file(Request $request, string $uuid): Response
     {
-        $contents = $this->findJob($request, $uuid)->contents();
+        $job = $this->findJob($request, $uuid);
+
+        if (in_array($job->status, [PrintJob::STATUS_FAILED, PrintJob::STATUS_UNKNOWN], true)) {
+            return response('This job is already '.$job->status.'.', Response::HTTP_GONE);
+        }
+
+        $contents = $job->contents();
 
         if ($contents === null) {
             return response('This file has already been cleaned up.', Response::HTTP_GONE);
@@ -80,41 +93,40 @@ class PrintJobController extends Controller
      */
     public function done(Request $request, string $uuid): JsonResponse
     {
-        $job = $this->findJob($request, $uuid);
-
-        $job->update([
-            'printed_at' => now(),
-            'status' => PrintJob::STATUS_PRINTED,
-        ]);
-
-        $job->forgetFile();
+        $this->findJob($request, $uuid)->markPrinted();
 
         return response()->json(['status' => PrintJob::STATUS_PRINTED]);
     }
 
     /**
-     * Marks the job as failed.
+     * Marks the job as failed, or as unknown when the box says it may have been printed.
      *
      * A failed job is deliberately not put back on pending: better a sheet that
-     * does not come out than one that comes out twice.
+     * does not come out than one that comes out twice. A job that is already printed stays
+     * printed: the box lost the answer to its first report.
      */
     public function failed(Request $request, string $uuid): JsonResponse
     {
         $job = $this->findJob($request, $uuid);
 
+        if ($job->status === PrintJob::STATUS_PRINTED) {
+            return response()->json(['status' => $job->status]);
+        }
+
         $job->update([
             'error' => substr((string) $request->input('error'), 0, 1000),
-            'status' => PrintJob::STATUS_FAILED,
+            'status' => $request->boolean('unknown') ? PrintJob::STATUS_UNKNOWN : PrintJob::STATUS_FAILED,
         ]);
 
         Log::warning('A print job failed on the print box', [
             'error' => $job->error,
             'printbox' => $request->attributes->get('printbox'),
             'printer' => $job->printer,
+            'status' => $job->status,
             'uuid' => $job->uuid,
         ]);
 
-        return response()->json(['status' => PrintJob::STATUS_FAILED]);
+        return response()->json(['status' => $job->status]);
     }
 
     /**

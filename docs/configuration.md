@@ -21,10 +21,12 @@ Everything has a default, so an installation with one location only needs `PRINT
 | `administration` | `PRINTSERVER_ADMINISTRATION` | `ADMINISTRATION` | The administration this installation belongs to. A token may name one; when it does and it differs, the box is refused. Leave it empty when there is only one. |
 | `allowed_ips` | `PRINTSERVER_ALLOWED_IPS` | empty | Comma separated addresses that may reach the endpoints. Empty allows every address and the token does all the work. |
 | `claim_limit` | `PRINTSERVER_CLAIM_LIMIT` | `5` | How many jobs a box may claim in one round. |
+| `claimed_timeout` | `PRINTSERVER_CLAIMED_TIMEOUT` | off | Minutes after which a claimed job without a report becomes `unknown`. Keep it above the time the box gives a job. |
 | `disk` | `PRINTSERVER_DISK` | `local` | The filesystem disk that holds the content of a job. |
 | `keep_days` | `PRINTSERVER_KEEP_DAYS` | `7` | Days after which `print:cleanup` removes jobs and their files. |
 | `middleware` | | empty | Extra middleware for the endpoints, on top of the token check. |
 | `path` | `PRINTSERVER_PATH` | `print-jobs` | Where the files live on that disk. |
+| `pending_timeout` | `PRINTSERVER_PENDING_TIMEOUT` | off | Minutes after which a job that no box fetched becomes `failed`, so it does not come out hours later. |
 | `prefix` | `PRINTSERVER_PREFIX` | `print` | The url prefix of the endpoints. The box calls `<prefix>/claim`. |
 | `printers` | | empty | The printers of this installation, each with a name and optionally the size of its paper or label. `print:test` only accepts these; empty accepts any name. |
 | `routes` | | `true` | Whether this package registers its own routes. |
@@ -40,6 +42,20 @@ PRINTSERVER_TOKENS="amsterdam:amsterdam:nSbQ...,rotterdam:rotterdam:7kPl..."
 
 A token names the box, and that name ends up in the `claimed_by` column, so a job tells you which
 box printed it.
+
+## Jobs that waited too long
+{: #timeouts }
+
+Both timeouts are off by default, so a job waits forever. For documents that belong to this moment,
+such as a label or a packing slip, switch them on:
+
+```dotenv
+PRINTSERVER_PENDING_TIMEOUT=10
+PRINTSERVER_CLAIMED_TIMEOUT=5
+```
+
+Every claim applies them. A box that is off never claims, so call `PrintQueue::expire()` yourself
+before you show a status, or schedule it.
 
 ## Printers and their sizes
 

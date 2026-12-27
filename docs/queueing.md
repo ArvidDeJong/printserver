@@ -49,6 +49,8 @@ The box sends raw content straight to the queue, so the printer receives exactly
 $queue->queueTestPage('PRINTER01');
 ```
 
+Pass `size: '100x150mm'` for a label in millimetres, or when the printer is not in the config.
+
 That queues a PDF with the printer, its size, the administration and the time on it, the same
 thing `php artisan print:test PRINTER01` does. The page has the size of the paper or label from
 the [configuration](configuration.md#printers-and-their-sizes), with a border just inside the edge:
@@ -77,6 +79,18 @@ PrintJob::where('status', PrintJob::STATUS_FAILED)->latest()->get();
 PrintJob::where('uuid', $uuid)->first()->claimed_by;   // the name of the box
 ```
 
-The statuses are `pending`, `claimed`, `printed` and `failed`, as constants on the model. Rows stay
+`PrintQueue` has the rest of what a screen with print buttons needs:
+
+```php
+$queue->expire();                       // apply the timeouts before you show a status
+$queue->lastSeen('amsterdam');          // when that box last asked for work, or null
+$queue->reprint($job);                  // a failed or unknown job once more, as a new job
+$job->markPrinted();                    // somebody saw the sheet of an unknown job
+```
+
+`reprint()` moves the file to the new job, so a double click cannot print twice. It throws a
+`LogicException` for a job that may still come out, and when the file is gone.
+
+The statuses are `pending`, `claimed`, `printed`, `failed` and `unknown`, as constants on the model. Rows stay
 as history until `print:cleanup` removes them; the file itself is dropped as soon as the job is
 printed.

@@ -38,7 +38,21 @@ The agent is a small program that loops:
 1. `POST <base>/claim` with the token as a bearer token.
 2. For every job in the answer, `GET <base>/file/{uuid}`.
 3. Hand the bytes to `lp -d <printer>`.
-4. `POST <base>/done/{uuid}`, or `POST <base>/failed/{uuid}` with the reason.
+4. Wait until CUPS is done with the job, then `POST <base>/done/{uuid}`, or
+   `POST <base>/failed/{uuid}` with the reason.
+
+Three rules keep a sheet from coming out twice, or hours late:
+
+- `lp` returns as soon as CUPS has queued the job. For a printer that is off, CUPS keeps the job and
+  prints it when the printer comes back. Wait for the job state, and cancel the job after a limit.
+- Before CUPS has the job an error is `failed`. After that it is `failed` with `"unknown": true`.
+- Repeat a report that did not arrive, never the printing. A failed report is not a failed print.
+
+A label printer that keeps its connection open makes CUPS wait after the label is out. Add
+`?waiteof=false` to its `socket://` address when jobs stay `processing`.
+
+Set `printer-error-policy=abort-job` on every queue. The default of CUPS stops the whole printer after
+one error.
 
 A poll every three seconds is a sensible default: fast enough that a counter clerk does not notice,
 slow enough to be invisible in your logs.
@@ -63,7 +77,8 @@ Keep the file readable only by the user that runs the agent: it holds the token.
 ## Keep it running
 
 A systemd service with `Restart=always` is all that is needed. After a power cut the box comes back
-up, the agent starts and the jobs that were waiting come out. Nothing has to be done by hand.
+up, the agent starts and the jobs that were waiting come out, unless they are older than
+[`pending_timeout`](configuration.md#timeouts). Nothing has to be done by hand.
 
 ```ini
 [Unit]

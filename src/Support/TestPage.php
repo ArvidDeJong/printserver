@@ -26,11 +26,11 @@ class TestPage
 
     /**
      * @param  string  $text  The text on the page; every line of it becomes a line on the page
-     * @param  string  $size  One of the keys of SIZES; an unknown size falls back to a4
+     * @param  string  $size  One of the keys of SIZES, or millimetres such as 100x150mm; an unknown size falls back to a4
      */
     public static function pdf(string $text, string $size = 'a4'): string
     {
-        [$widthMm, $heightMm] = self::SIZES[$size] ?? self::SIZES['a4'];
+        [$widthMm, $heightMm] = self::dimensions($size);
 
         $width = $widthMm * 72 / 25.4;
         $height = $heightMm * 72 / 25.4;
@@ -81,6 +81,20 @@ class TestPage
         }
 
         return $pdf."trailer\n<< /Size ".(count($objects) + 1)." /Root 1 0 R >>\nstartxref\n".$start."\n%%EOF";
+    }
+
+    /**
+     * The width and height of a size in millimetres.
+     *
+     * @return array{0: float, 1: float}
+     */
+    private static function dimensions(string $size): array
+    {
+        if (preg_match('/^([1-9]\d{0,3})x([1-9]\d{0,3})mm$/', $size, $match) === 1) {
+            return [(float) $match[1], (float) $match[2]];
+        }
+
+        return self::SIZES[$size] ?? self::SIZES['a4'];
     }
 
     /**

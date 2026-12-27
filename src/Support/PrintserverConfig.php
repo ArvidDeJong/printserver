@@ -80,6 +80,14 @@ final class PrintserverConfig
     }
 
     /**
+     * Minutes after which a claimed job without a report becomes unknown, or null for never.
+     */
+    public static function claimedTimeout(): ?int
+    {
+        return self::minutes('claimed_timeout');
+    }
+
+    /**
      * How many jobs one box may claim in a single round. Never below 1.
      */
     public static function claimLimit(): int
@@ -122,6 +130,14 @@ final class PrintserverConfig
     public static function path(): string
     {
         return trim((string) config('printserver.path', 'print-jobs'), '/');
+    }
+
+    /**
+     * Minutes after which a job that no box fetched becomes failed, or null for never.
+     */
+    public static function pendingTimeout(): ?int
+    {
+        return self::minutes('pending_timeout');
     }
 
     /**
@@ -217,5 +233,15 @@ final class PrintserverConfig
         }
 
         return $boxes;
+    }
+
+    /**
+     * A number of minutes, or null when it is empty or zero.
+     */
+    private static function minutes(string $key): ?int
+    {
+        $minutes = (int) config('printserver.'.$key);
+
+        return $minutes > 0 ? $minutes : null;
     }
 }

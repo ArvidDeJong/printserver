@@ -17,5 +17,6 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - [PrintQueue](src/Services/PrintQueue.php) is the only place a job is created. The content goes to the disk, the row keeps the path.
 - [PrintJobController](src/Http/Controllers/PrintJobController.php) holds the four endpoints. `claim()` selects and marks in one transaction with `lockForUpdate()`; never split that, or a job prints twice. `failed()` never sets a job back to `pending`, on purpose.
 - [VerifyPrintboxToken](src/Http/Middleware/VerifyPrintboxToken.php) checks the address first, then the token with `hash_equals`, then the administration. It puts the name of the box in the `printbox` request attribute, which ends up in `claimed_by`.
+- `unknown` is for a job that may have been printed. `failed` promises that nothing was printed, so an application may offer a reprint without looking. Keep that difference.
 - The routes read the prefix and the middleware when they are registered. Tests that change those set `$this->extraConfig` and call `refreshApplication()`.
 - The endpoint urls and the json shape are the contract with the agent on the box. Changing them breaks every box in the field: a major release.

@@ -33,6 +33,11 @@ administration, see below. No answer at all means the box has no route out, or n
 stopped: a printer that does not answer, a queue that does not exist, or the agent that was
 restarted mid-job. The job is not handed out again; queue it again after you fixed the cause.
 
+With `claimed_timeout` set, such a job becomes `unknown`.
+
+**The job is `unknown`.** The box handed it over but it was not finished in time, or the box went
+silent. Look at the printer first, then call `reprint()` or `markPrinted()`.
+
 **The job is `failed`.** The `error` column holds what CUPS said. `lpstat -p` on the box shows the
 queues; a queue CUPS does not know gives `The printer or class does not exist`.
 
