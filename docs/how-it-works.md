@@ -45,15 +45,22 @@ nobody does.
 | `pending` | Waiting | The box never came by: it is off, has no network, or points somewhere else |
 | `claimed` | Taken by a box | The box took it but never reported back: it stopped halfway, or lost its connection |
 | `printed` | Handed to the printer | Nothing. The sheet may still be stuck in the printer itself |
-| `failed` | Refused | The `error` column holds what CUPS said |
+| `failed` | Refused, or not fetched in time | The `error` column holds the reason; nothing was printed |
+| `unknown` | Taken by a box, outcome not known | Look at the printer. The sheet may or may not be there |
 
 `printed` means the box gave the job to CUPS without an error, nothing more. A printer that is out
 of paper still reports a successful hand-off.
+
+`failed` and `unknown` differ in one thing: whether somebody has to look first. An agent that only
+reports `failed` keeps working; `unknown` is an extra field, `{"error": "...", "unknown": true}`, on
+the same endpoint. Report it for everything that goes wrong after CUPS accepted the job. A job that
+is already `printed` never becomes `failed`, and `file` answers `410` for a job that is already
+`failed` or `unknown`.
 
 ## What it does not do
 
 - It does not render documents. You queue the bytes.
 - It does not drive printers. CUPS on the box does, and an unsupported printer stays unsupported.
-- It does not retry. Queue the job again yourself when you want a second attempt.
+- It does not retry. `PrintQueue::reprint()` queues a failed or unknown job again when a person asks for it.
 - It does not notice a printer that is paused, out of paper or offline. The box reports what CUPS
   tells it, and CUPS happily accepts a job for a paused queue.

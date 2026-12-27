@@ -36,6 +36,8 @@ class PrintJob extends Model
 
     public const STATUS_PRINTED = 'printed';
 
+    public const STATUS_UNKNOWN = 'unknown';
+
     /** @var list<string> */
     protected $fillable = [
         'administration',
@@ -52,13 +54,14 @@ class PrintJob extends Model
     ];
 
     /**
-     * Returns the content of the job, or null once the file has been cleaned up.
+     * Returns the content of the job, or null once the file has been cleaned up or went to
+     * a reprint.
      */
     public function contents(): ?string
     {
         $disk = Storage::disk(PrintserverConfig::disk());
 
-        return $disk->exists($this->path) ? $disk->get($this->path) : null;
+        return $this->path !== '' && $disk->exists($this->path) ? $disk->get($this->path) : null;
     }
 
     /**
@@ -71,6 +74,21 @@ class PrintJob extends Model
         if ($this->path !== '' && $disk->exists($this->path)) {
             $disk->delete($this->path);
         }
+    }
+
+    /**
+     * Marks the job as printed and drops its file. The box does this through the done
+     * endpoint; an application does it when somebody confirms that an unknown job came out.
+     */
+    public function markPrinted(): void
+    {
+        $this->update([
+            'error' => null,
+            'printed_at' => now(),
+            'status' => self::STATUS_PRINTED,
+        ]);
+
+        $this->forgetFile();
     }
 
     /**

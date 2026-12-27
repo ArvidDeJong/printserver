@@ -33,6 +33,13 @@ return [
     'claim_limit' => (int) env('PRINTSERVER_CLAIM_LIMIT', 5),
 
     /*
+     * Minutes after which a claimed job without a report becomes unknown: the box took
+     * it, but nobody knows whether it was printed. Null never does that. Keep it well
+     * above the time the box itself gives a job, which is two minutes by default.
+     */
+    'claimed_timeout' => env('PRINTSERVER_CLAIMED_TIMEOUT'),
+
+    /*
      * The filesystem disk that holds the content of a job. The row in the
      * database only keeps the path.
      */
@@ -52,6 +59,13 @@ return [
      * Where the files of a job are stored on that disk.
      */
     'path' => env('PRINTSERVER_PATH', 'print-jobs'),
+
+    /*
+     * Minutes after which a job that no box fetched becomes failed, so a box that was off
+     * all morning does not print the whole morning when it comes back. Null keeps a job
+     * waiting forever.
+     */
+    'pending_timeout' => env('PRINTSERVER_PENDING_TIMEOUT'),
 
     /*
      * The url prefix of the endpoints. The box calls <prefix>/claim and friends.

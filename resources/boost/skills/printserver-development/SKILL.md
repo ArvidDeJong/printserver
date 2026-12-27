@@ -28,9 +28,10 @@ The content goes to the disk (`printserver.disk`, under `printserver.path`); the
 | Box claims the waiting jobs, locked in one transaction | `POST <prefix>/claim` | `claimed` |
 | Box fetches the content | `GET <prefix>/file/{uuid}` | `claimed` |
 | CUPS accepted it, file dropped | `POST <prefix>/done/{uuid}` | `printed` |
+| Not finished in time, somebody has to look | `POST <prefix>/failed/{uuid}` with `"unknown": true` | `unknown` |
 | CUPS refused it, reason in `error` | `POST <prefix>/failed/{uuid}` | `failed` |
 
-The status of a stuck job says where to look: `pending` means the box never came by, `claimed` means it stopped halfway, `failed` holds the CUPS error. A failed job is never retried automatically; queue a new one after fixing the cause.
+The status of a stuck job says where to look: `pending` means the box never came by, `claimed` means it stopped halfway, `failed` holds the CUPS error. A failed job is never retried automatically; call `PrintQueue::reprint($job)` after fixing the cause. `PrintQueue::lastSeen($box)` tells when a box last asked for work.
 
 ## Adding a location
 

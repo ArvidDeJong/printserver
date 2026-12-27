@@ -15,11 +15,13 @@ test('the package reads its config in one place', function () {
 });
 
 test('the defaults are the ones documented in the config file', function () {
-    expect(PrintserverConfig::claimLimit())->toBe(5)
+    expect(PrintserverConfig::claimedTimeout())->toBeNull()
+        ->and(PrintserverConfig::claimLimit())->toBe(5)
         ->and(PrintserverConfig::disk())->toBe('local')
         ->and(PrintserverConfig::keepDays())->toBe(7)
         ->and(PrintserverConfig::middleware())->toBe([])
         ->and(PrintserverConfig::path())->toBe('print-jobs')
+        ->and(PrintserverConfig::pendingTimeout())->toBeNull()
         ->and(PrintserverConfig::printers())->toBe([])
         ->and(PrintserverConfig::prefix())->toBe('print')
         ->and(PrintserverConfig::routesEnabled())->toBeTrue();
