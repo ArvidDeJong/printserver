@@ -42,8 +42,9 @@ class PrintQueue
     /**
      * Prints a failed or unknown job again, as a new job with the same content.
      *
-     * The old job stays as history but loses its file, so it can be reprinted once and a
-     * double click never gives two sheets.
+     * The old job stays as history but its file goes to the new one, so it can be reprinted
+     * once and a double click never gives two sheets. Only the rows change, in one
+     * transaction, so the file is never lost halfway.
      *
      * @throws LogicException When the job is not failed or unknown, or its file is gone
      */
@@ -56,16 +57,14 @@ class PrintQueue
                 throw new LogicException('Only a failed or unknown print job can be printed again, this one is '.$job->status.'.');
             }
 
-            $content = $job->contents();
-
-            if ($content === null) {
+            if ($job->contents() === null) {
                 throw new LogicException('The file of this print job is gone, queue the document again.');
             }
 
-            $new = $this->store($job->printer, $job->administration, $content, $job->title, $job->format);
-            $job->forgetFile();
+            $path = $job->path;
+            $job->update(['path' => '']);
 
-            return $new;
+            return $this->create((string) Str::uuid(), $path, $job->printer, $job->administration, $job->title, $job->format);
         });
     }
 
@@ -133,6 +132,11 @@ class PrintQueue
 
         Storage::disk(PrintserverConfig::disk())->put($path, $content);
 
+        return $this->create($uuid, $path, $printer, $administration, $title, $format);
+    }
+
+    private function create(string $uuid, string $path, string $printer, ?string $administration, ?string $title, string $format): PrintJob
+    {
         return PrintJob::create([
             'administration' => $administration,
             'format' => $format,

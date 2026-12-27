@@ -2,6 +2,7 @@
 
 use Darvis\Printserver\Models\PrintJob;
 use Darvis\Printserver\Services\PrintQueue;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 beforeEach(function () {
@@ -106,6 +107,34 @@ test('a failed or unknown job can be printed again once, as a new job', function
         ->and($job->refresh()->status)->toBe($status)
         ->and(fn () => $this->queue->reprint($job))->toThrow(LogicException::class, 'is gone');
 })->with([PrintJob::STATUS_FAILED, PrintJob::STATUS_UNKNOWN]);
+
+test('a report of done that arrives during a failed report wins', function () {
+    $job = $this->queue->queue('PRINTER01', 'pdfdata');
+
+    // Marks the job printed right after failed() has read it.
+    $raced = false;
+    PrintJob::retrieved(function (PrintJob $read) use (&$raced) {
+        if (! $raced) {
+            $raced = true;
+            PrintJob::whereKey($read->getKey())->update(['status' => PrintJob::STATUS_PRINTED]);
+        }
+    });
+
+    $this->postJson('print/failed/'.$job->uuid, ['error' => 'timeout'])->assertJsonPath('status', 'printed');
+    expect($job->refresh()->status)->toBe(PrintJob::STATUS_PRINTED);
+});
+
+test('a reprint that is rolled back keeps the file with the old job', function () {
+    $job = $this->queue->queue('PRINTER01', 'pdfdata');
+    $job->update(['status' => PrintJob::STATUS_FAILED]);
+
+    DB::beginTransaction();
+    $this->queue->reprint($job);
+    DB::rollBack();
+
+    expect($job->refresh()->contents())->toBe('pdfdata')
+        ->and(PrintJob::count())->toBe(1);
+});
 
 test('a job that may still come out cannot be printed again', function (string $status) {
     $job = $this->queue->queue('PRINTER01', 'pdfdata');

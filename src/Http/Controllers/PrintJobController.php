@@ -109,14 +109,19 @@ class PrintJobController extends Controller
     {
         $job = $this->findJob($request, $uuid);
 
-        if ($job->status === PrintJob::STATUS_PRINTED) {
+        // The check is part of the update, so a report of done at this very moment wins.
+        $changed = PrintJob::whereKey($job->getKey())
+            ->where('status', '!=', PrintJob::STATUS_PRINTED)
+            ->update([
+                'error' => substr((string) $request->input('error'), 0, 1000),
+                'status' => $request->boolean('unknown') ? PrintJob::STATUS_UNKNOWN : PrintJob::STATUS_FAILED,
+            ]);
+
+        $job->refresh();
+
+        if ($changed === 0) {
             return response()->json(['status' => $job->status]);
         }
-
-        $job->update([
-            'error' => substr((string) $request->input('error'), 0, 1000),
-            'status' => $request->boolean('unknown') ? PrintJob::STATUS_UNKNOWN : PrintJob::STATUS_FAILED,
-        ]);
 
         Log::warning('A print job failed on the print box', [
             'error' => $job->error,

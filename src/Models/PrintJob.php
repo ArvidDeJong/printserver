@@ -54,13 +54,14 @@ class PrintJob extends Model
     ];
 
     /**
-     * Returns the content of the job, or null once the file has been cleaned up.
+     * Returns the content of the job, or null once the file has been cleaned up or went to
+     * a reprint.
      */
     public function contents(): ?string
     {
         $disk = Storage::disk(PrintserverConfig::disk());
 
-        return $disk->exists($this->path) ? $disk->get($this->path) : null;
+        return $this->path !== '' && $disk->exists($this->path) ? $disk->get($this->path) : null;
     }
 
     /**
